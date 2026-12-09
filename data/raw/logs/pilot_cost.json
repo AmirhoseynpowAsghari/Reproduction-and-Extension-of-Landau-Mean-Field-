@@ -1,0 +1,7 @@
+{
+  "n_jobs": 18,
+  "wall_seconds": 26.773432970046997,
+  "workers": 2,
+  "cpu_seconds": 53.546865940093994,
+  "config": "pilot"
+}

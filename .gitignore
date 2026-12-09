@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Large / regenerable simulation output.
+# The CSVs and the compact .npz histograms ARE tracked (they are the evidence for
+# every number in the report); multi-GB scratch and logs are not.
+data/raw/logs/*.log
+data/raw/logs/*.out
+*.npy
+scratch/

@@ -1,0 +1,20 @@
+figure,layer,purpose,formats
+fig01_landau_free_energy,reproduction,"reconstructed f(m,T;L) above/at/below T_c^L",pdf;svg;png
+fig02_landau_coefficients,reproduction,"A2(T,L) and A4(T,L) with the linear fits",pdf;svg;png
+fig03_tc_scaling,reproduction,T_c^L vs 1/L with the FSS fit,pdf;svg;png
+fig04_coefficient_scaling,reproduction,"a0(L), b(L), b'(L) FSS",pdf;svg;png
+fig05_coexistence,reproduction,coexistence curve m(T;L),pdf;svg;png
+fig06_energy,extension,energy per spin vs T,pdf;svg;png
+fig07_magnetization,extension,|m| and Binder cumulant vs T,pdf;svg;png
+fig08_susceptibility,extension,chi vs T,pdf;svg;png
+fig09_specific_heat,extension,Cv vs T for all L,pdf;svg;png
+fig10_cv_peak_height,extension,Cv_max(L) scaling + fits,pdf;svg;png
+fig11_cv_peak_temperature,extension,T_peak(L) and 1/nu,pdf;svg;png
+fig12_exponent_estimates,extension,alpha/nu estimates with systematics,pdf;svg;png
+fig13_collapse,extension,"data collapse, mean-field vs Ising",pdf;svg;png
+fig14_collapse_quality,extension,"collapse-quality map in (alpha/nu, nu)",pdf;svg;png
+fig15_tc_comparison,extension,T_c^L vs T_peak^Cv vs T_peak^chi vs T_c,pdf;svg;png
+fig16_delta_T,extension,Delta T(L) and its power law,pdf;svg;png
+fig17_convergence,validation,equilibration + autocorrelation,pdf;svg;png
+fig18_gpr_peaks,extension,GPR with uncertainty band vs classical fits,pdf;svg;png
+fig19_mean_field_region_schematic,theory,"schematic (T,L) mean-field window",pdf;svg;png

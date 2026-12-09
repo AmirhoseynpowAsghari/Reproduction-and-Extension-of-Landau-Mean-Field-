@@ -1,0 +1,28 @@
+{
+  "research": {
+    "n_jobs": 0,
+    "wall_seconds": 0.0005238056182861328,
+    "workers": 2,
+    "cpu_seconds": 0.0010476112365722656,
+    "config": "research"
+  },
+  "landau": {
+    "n_jobs": 47,
+    "wall_seconds": 1184.9833252429962,
+    "workers": 1
+  },
+  "pilot": {
+    "n_jobs": 18,
+    "wall_seconds": 26.773432970046997,
+    "workers": 2,
+    "cpu_seconds": 53.546865940093994,
+    "config": "pilot"
+  },
+  "test": {
+    "n_jobs": 6,
+    "wall_seconds": 1.3778796195983887,
+    "workers": 1,
+    "cpu_seconds": 1.3778796195983887,
+    "config": "test"
+  }
+}

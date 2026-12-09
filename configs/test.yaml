@@ -1,0 +1,26 @@
+# ---------------------------------------------------------------------------
+# Lightweight configuration: used by the unit tests and by the quick
+# end-to-end check (`make test`, `python -m src.run_campaign --config test`).
+# Runs in well under a minute.
+# ---------------------------------------------------------------------------
+campaign: test
+description: Fast validation campaign (small lattices, short runs, no physics results).
+
+lattices: [4, 8]
+temperatures: [4.000, 4.5115, 5.000]
+extra_temperatures: {}
+replicas: 1
+seeds: [7]
+
+sampling:
+  wolff_window: [4.30, 4.74]
+  target_samples: 120
+  interval_sweeps: 1
+  interval_clusters_min: 1
+  equil_factor: 6.0
+  equil_min_sweeps: 100
+  max_interval_sweeps: 8
+
+per_lattice:
+  4: {target_samples: 150, interval_sweeps: 1, equil_min_sweeps: 100}
+  8: {target_samples: 120, interval_sweeps: 1, equil_min_sweeps: 120}

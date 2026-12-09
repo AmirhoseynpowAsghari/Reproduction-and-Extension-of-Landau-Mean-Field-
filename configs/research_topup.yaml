@@ -1,0 +1,53 @@
+# ---------------------------------------------------------------------------
+# Top-up campaign: completes the specific-heat campaign after two upgrades made
+# *after* the first pass had finished.
+#
+#  (1) The C_v error bars of the first pass were underestimated (moving-block
+#      bootstrap applied to block means; see src/recalibrate_errors.py).  The
+#      archived runs are re-analysed, but the *statistics* of the 48^3 critical
+#      window also need to be improved: one replica gave Cv = 2.03 and the other
+#      2.80 at T = 4.5115, i.e. the autocorrelation time of |m| is much longer
+#      than the pilot estimate.
+#  (2) The temperature grid missed the C_v maximum of L = 24 and 32, so the
+#      peak position was pinned to the grid edge.
+#
+# This configuration adds *independent* replicas (extra_seeds -> new streams) at
+# the missing temperatures.  Rows are keyed on (L, T, replica) and the extra seeds
+# differ from the first pass, so nothing is overwritten: the resume logic treats
+# the new rows as new work.
+# ---------------------------------------------------------------------------
+campaign: research_topup
+description: >
+  Top-up of the specific-heat campaign: fine temperature grid around the
+  specific-heat maximum and two extra replicas in the critical window.
+
+lattices: [8, 12, 16, 24, 32, 48]
+temperatures: [4.530, 4.560]
+extra_temperatures:
+  8:  [4.400, 4.650]
+  12: [4.400, 4.650]
+  16: [4.600]
+  24: [4.500, 4.5115, 4.530]
+  32: [4.460, 4.480, 4.500, 4.5115, 4.530]
+  48: [4.420, 4.460, 4.480, 4.500, 4.5115, 4.530]
+replicas: 2
+seeds: [1001, 2002]
+# new, independent base seeds for the two replicas of this campaign
+extra_seeds: {0: 500001, 1: 600002}
+
+sampling:
+  wolff_window: [4.30, 4.74]
+  target_samples: 700
+  interval_sweeps: 2
+  interval_clusters_min: 1
+  equil_factor: 12.0
+  equil_min_sweeps: 1200
+  max_interval_sweeps: 80
+
+per_lattice:
+  8:  {target_samples: 2000, interval_sweeps: 4,  equil_min_sweeps: 800}
+  12: {target_samples: 1600, interval_sweeps: 6,  equil_min_sweeps: 900}
+  16: {target_samples: 1400, interval_sweeps: 8,  equil_min_sweeps: 1000}
+  24: {target_samples: 1200, interval_sweeps: 12, equil_min_sweeps: 1200}
+  32: {target_samples: 1000, interval_sweeps: 16, equil_min_sweeps: 1500}
+  48: {target_samples: 600,  interval_sweeps: 20, equil_min_sweeps: 2000}

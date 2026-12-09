@@ -1,0 +1,102 @@
+{
+  "campaign": "research",
+  "description": "Top-up of the specific-heat campaign: fine temperature grid around the specific-heat maximum and two extra replicas in the critical window.\n",
+  "lattices": [
+    8,
+    12,
+    16,
+    24,
+    32,
+    48
+  ],
+  "temperatures": [
+    4.53,
+    4.56
+  ],
+  "extra_temperatures": {
+    "8": [
+      4.4,
+      4.65
+    ],
+    "12": [
+      4.4,
+      4.65
+    ],
+    "16": [
+      4.6
+    ],
+    "24": [
+      4.5,
+      4.5115,
+      4.53
+    ],
+    "32": [
+      4.46,
+      4.48,
+      4.5,
+      4.5115,
+      4.53
+    ],
+    "48": [
+      4.42,
+      4.46,
+      4.48,
+      4.5,
+      4.5115,
+      4.53
+    ]
+  },
+  "replicas": 2,
+  "seeds": [
+    1001,
+    2002
+  ],
+  "extra_seeds": {
+    "0": 500001,
+    "1": 600002
+  },
+  "sampling": {
+    "wolff_window": [
+      4.3,
+      4.74
+    ],
+    "target_samples": 700,
+    "interval_sweeps": 2,
+    "interval_clusters_min": 1,
+    "equil_factor": 12.0,
+    "equil_min_sweeps": 1200,
+    "max_interval_sweeps": 80
+  },
+  "per_lattice": {
+    "8": {
+      "target_samples": 2000,
+      "interval_sweeps": 4,
+      "equil_min_sweeps": 800
+    },
+    "12": {
+      "target_samples": 1600,
+      "interval_sweeps": 6,
+      "equil_min_sweeps": 900
+    },
+    "16": {
+      "target_samples": 1400,
+      "interval_sweeps": 8,
+      "equil_min_sweeps": 1000
+    },
+    "24": {
+      "target_samples": 1200,
+      "interval_sweeps": 12,
+      "equil_min_sweeps": 1200
+    },
+    "32": {
+      "target_samples": 1000,
+      "interval_sweeps": 16,
+      "equil_min_sweeps": 1500
+    },
+    "48": {
+      "target_samples": 600,
+      "interval_sweeps": 20,
+      "equil_min_sweeps": 2000
+    }
+  }
+}

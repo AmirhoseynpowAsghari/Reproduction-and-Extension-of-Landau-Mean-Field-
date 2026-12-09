@@ -1,0 +1,26 @@
+{
+  "campaign": "research",
+  "n_jobs": 190,
+  "n_L": 6,
+  "n_temperatures": 18,
+  "lattices": [
+    8,
+    12,
+    16,
+    24,
+    32,
+    48
+  ],
+  "total_measurements": 134200,
+  "total_spins_sampled": 2693427200,
+  "cpu_hours": 0.9878139283921984,
+  "cpu_hours_per_lattice": {
+    "8": 0.002510279350810581,
+    "12": 0.008580104841126337,
+    "16": 0.016606714924176535,
+    "24": 0.060099424918492635,
+    "32": 0.24676562786102296,
+    "48": 0.6532517764965693
+  },
+  "wall_clock_note": "see data/raw/logs/*.log; the campaign ran on 1-2 workers"
+}

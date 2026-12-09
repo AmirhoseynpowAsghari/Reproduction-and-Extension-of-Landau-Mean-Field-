@@ -1,0 +1,3 @@
+observable,pull_std_before,pull_std_after,n_points,median_error_inflation
+cv,1.1537868361358583,1.1537868361358583,95,1.0
+chi,1.0493040406120842,1.0493040406120842,95,1.0
