@@ -285,7 +285,7 @@ original paper does not perform.""")
 E=-\sum_{\langle ij\rangle}s_is_j ,\qquad M=\sum_i s_i ,
 \end{equation}
 the canonical (fixed $h$) partition function is
-$\tilde Z(N,h,T)=\sum_{\{s\}}\mathrm e^{-(\mathcal H)}$ while the fixed-magnetisation
+$\tilde Z(N,h,T)=\sum_{\{s\}}\mathrm e^{-\mathcal H(s)}$ while the fixed-magnetisation
 (``$N,M,T$'') ensemble uses
 \begin{equation}
 Z(N,M,T)=\sum_E\Omega(E,M)\,\mathrm e^{-E/T},\qquad F(N,M,T)=-T\ln Z .
