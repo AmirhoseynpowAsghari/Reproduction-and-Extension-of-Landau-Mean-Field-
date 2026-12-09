@@ -1,0 +1,7 @@
+{
+  "n_jobs": 56,
+  "wall_seconds": 3471.586181640625,
+  "workers": 2,
+  "cpu_seconds": 6943.17236328125,
+  "config": "research_topup"
+}

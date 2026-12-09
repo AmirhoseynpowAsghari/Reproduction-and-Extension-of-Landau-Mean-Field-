@@ -1,0 +1,14 @@
+{
+  "campaign": "research",
+  "n_runs": 190,
+  "n_boot": 250,
+  "pull_std_before": {
+    "cv": 1.1537868361358583,
+    "chi": 1.0493040406120842
+  },
+  "pull_std_after": {
+    "cv": 1.1537868361358583,
+    "chi": 1.0493040406120842
+  },
+  "median_cv_error_inflation": 1.0
+}

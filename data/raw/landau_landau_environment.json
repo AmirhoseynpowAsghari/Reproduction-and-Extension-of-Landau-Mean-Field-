@@ -1,0 +1,15 @@
+{
+  "python": "3.11.2",
+  "platform": "Linux-6.1.158+-x86_64-with-glibc2.36",
+  "machine": "x86_64",
+  "processor": "",
+  "n_cpu": 2,
+  "numpy": "2.4.6",
+  "scipy": "1.17.1",
+  "pandas": "3.1.2",
+  "numba": "0.68.1",
+  "sklearn": "1.9.1",
+  "matplotlib": "3.11.2",
+  "timestamp": "2026-12-09T09:50:11Z",
+  "git_commit": "ca47e1b079c8c81809f489ebb59f5fea98cb167b"
+}

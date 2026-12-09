@@ -1,0 +1,47 @@
+# ---------------------------------------------------------------------------
+# Landau free-energy (reproduction) campaign configuration.
+#
+# Method: the paper's counting estimator Z_N(N,T,M) -> f(m,T;L).  Metropolis counting
+# is used where it is affordable (L <= 24); the cluster-update variant (one count per
+# Wolff flip, cross-validated against exact enumeration for L = 3) is used at
+# L >= 32, where the Metropolis estimator needs ~10x more CPU for the same accuracy.
+# ---------------------------------------------------------------------------
+campaign: landau
+description: >
+  Reproduces Figs. 1-5 and Table II of Olascoaga-Rodriguez, Sastre & Romero-Rochin
+  (Physica A 697, 131734, 2026): finite-size Landau free energy, Landau coefficients
+  A2, A4, A6, the finite-size critical temperature T_c^L and the coexistence curve.
+
+# temperatures bracketing the finite-size critical temperatures (4.52 <= TcL <= 4.67)
+temperatures: [4.400, 4.460, 4.490, 4.510, 4.530, 4.545, 4.560, 4.575, 4.590,
+               4.610, 4.630, 4.650, 4.680]
+# extra points for the large-L neighbours of T_c^L
+extra_temperatures:
+  8:  [4.560, 4.600, 4.700]
+  12: [4.560, 4.600, 4.660]
+  16: [4.540, 4.600]
+  24: [4.500, 4.520, 4.560]
+  32: [4.480, 4.505, 4.550]
+  48: [4.480, 4.500, 4.540]
+lattices: [8, 12, 16, 24, 32, 48]
+replicas: 2
+seeds: [5001, 6002]
+
+sampling:
+  n_blocks: 12
+  fit_order: 2      # primary fit f = f0 + A2 m^2 + A4 m^4 (the paper's best-constrained fit)
+  u_max: 0.36       # fit window in u = m^2
+  n_boot: 60
+  algorithm: metropolis
+  n_sweeps: 20000
+  n_configs: 100000
+  n_equil: 400
+
+per_lattice:
+  8:  {algorithm: metropolis, n_sweeps: 20000, n_equil: 400,  order: 2}
+  12: {algorithm: metropolis, n_sweeps: 25000, n_equil: 500,  order: 2}
+  16: {algorithm: metropolis, n_sweeps: 30000, n_equil: 600,  order: 2}
+  24: {algorithm: wolff, n_configs: 120000, n_equil: 400, order: 2}
+  32: {algorithm: wolff, n_configs: 60000, n_equil: 400, order: 2}
+  48: {algorithm: wolff, n_configs: 40000, n_equil: 600, order: 2,
+       temperatures: [4.470, 4.490, 4.505, 4.520, 4.540, 4.560, 4.590, 4.630]}

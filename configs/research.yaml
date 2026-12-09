@@ -1,0 +1,41 @@
+# ---------------------------------------------------------------------------
+# Research configuration: high-precision campaign used for the reported results.
+#
+# J = 1, k_B = 1, h = 0, periodic boundary conditions, simple cubic lattice.
+# Every parameter below is recorded in data/raw/*.csv together with the package
+# versions, the git commit and the wall-clock cost (see README).
+# ---------------------------------------------------------------------------
+campaign: research
+description: >
+  Specific-heat / finite-size-scaling campaign.  Algorithm is chosen automatically:
+  Wolff cluster updates in the critical window (to beat critical slowing down) and
+  single-spin Metropolis outside it.  Both algorithms are cross-validated at the
+  window edges (see results/tables/algorithm_comparison.csv).
+
+# --- lattice sizes and temperature grid -----------------------------------
+lattices: [8, 12, 16, 24, 32, 48]
+temperatures: [4.000, 4.200, 4.350, 4.420, 4.460, 4.480, 4.500, 4.5115,
+               4.530, 4.560, 4.620, 4.700, 4.800, 5.000, 5.200]
+# extra temperatures that resolve the specific-heat maximum at small L
+extra_temperatures: {8: [4.400, 4.650], 12: [4.400, 4.650], 16: [4.600]}
+replicas: 2
+seeds: [1001, 2002]
+
+sampling:
+  # region where Wolff updates are used
+  wolff_window: [4.30, 4.74]
+  target_samples: 700          # measurements per replica
+  interval_sweeps: 2           # minimum separation between measurements (Metropolis sweeps)
+  interval_clusters_min: 1
+  equil_factor: 8.0            # equilibration = equil_factor * interval * ...
+  equil_min_sweeps: 400
+  max_interval_sweeps: 40
+
+# per-lattice overrides (cost control); n_meas is the number of measurements
+per_lattice:
+  8:  {target_samples: 900, interval_sweeps: 2, equil_min_sweeps: 400}
+  12: {target_samples: 800, interval_sweeps: 2, equil_min_sweeps: 500}
+  16: {target_samples: 700, interval_sweeps: 2, equil_min_sweeps: 600}
+  24: {target_samples: 700, interval_sweeps: 3, equil_min_sweeps: 800}
+  32: {target_samples: 600, interval_sweeps: 4, equil_min_sweeps: 1000}
+  48: {target_samples: 500, interval_sweeps: 6, equil_min_sweeps: 1200}

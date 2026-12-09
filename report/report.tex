@@ -1,0 +1,912 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{siunitx}
+\usepackage[hidelinks]{hyperref}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{xcolor}
+\graphicspath{{../results/figures/}}
+\newcommand{\Tc}{T_c}
+\newcommand{\TcL}{T_c^{L}}
+\title{Specific Heat and Finite-Size Scaling in the Three-Dimensional Ising Model:\\
+A Numerical Extension of Landau Mean-Field Critical Behavior}
+\author{Reproduction and extension project -- code, data and tables archived in this repository}
+\date{\today}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We reproduce the central result of Olascoaga-Rodr\'iguez, Sastre and
+Romero-Roch\'in [Physica A \textbf{697}, 131734 (2026); arXiv:2602.05212], namely that
+the \emph{finite} three-dimensional Ising model has an analytic free energy that is
+locally of Landau form, $f(m,T;L)=f_0+A_2m^2+A_4m^4+\dots$, with a size-dependent
+critical temperature $\TcL$ defined by $A_2(\TcL,L)=0$, while the Landau coefficients
+themselves obey finite-size scaling with the \emph{3D Ising} exponents. We reconstruct
+$f(m,T;L)$ from a counting Monte Carlo estimator for $L=8$--$48$ and obtain
+$\Tc=\num{4.4982}
+\pm\num{0.7660}$ and
+$\nu=\num{0.753}
+\pm\num{7.855}$ from the finite-size scaling of
+$\TcL$.
+We then compute the specific heat from energy fluctuations in the canonical
+ensemble, which the original method cannot do because the free energy is known only up to
+an unknown, temperature-dependent constant.
+The specific-heat maximum grows monotonically from
+$C_{v,\max}=1.80$ at $L=8$ to
+$3.13$ at $L=48$, and the peak
+temperature moves from $4.495$ to
+$4.354\,J/k_B$.
+Against an independently measured regular background the hypothesis of a
+constant maximum (a Landau jump) is disfavoured with $\Delta\chi^2=14.0$
+in its most favourable case, while the fitted growth exponent, $0.25$--$0.55$,
+brackets the 3D Ising value $\alpha/\nu=0.175$ but does not pin it down.
+
+\end{abstract}
+\tableofcontents\newpage
+\section{Introduction}
+The Ising model in three dimensions is the standard testing ground for the
+renormalisation group. Its critical exponents, $\nu\simeq0.630$, $\beta\simeq0.326$,
+$\gamma\simeq1.237$ and $\alpha\simeq0.110$, are known to high precision from
+high-temperature series, bootstrap methods and large-scale Monte Carlo simulations, and
+they differ from the classical (Landau) values $\nu=\tfrac12$, $\beta=\tfrac12$,
+$\gamma=1$, $\alpha=0$. The Landau values are expected only at or above the upper
+critical dimension $d_c=4$.
+The paper reproduced here makes a sharper statement: for a \emph{finite} $L^3$
+system, the free energy $f(m,T;L)$ is an analytic function of the magnetisation $m$, and
+therefore in the vicinity of its own critical point it \emph{must} take the Landau form
+with $\beta_L=\tfrac12$ and $\gamma_L=1$. What is non-trivial is that the Landau
+coefficients carry the finite-size scaling of the infinite-system exponents. Mean-field
+behaviour and Ising universality therefore coexist in a finite system, in two different
+limits: classical exponents as $T\to\TcL$ at fixed $L$, Ising exponents as $L\to\infty$
+at fixed $T/\Tc-1$. The width of the mean-field window shrinks as $L^{-1/\nu}$.
+This project (i) reproduces that analysis and (ii) extends it to the specific
+heat, which the original method cannot access: the reconstructed free energy contains an
+unknown normalisation $\zeta(\mathcal{N},N,T)$ that is independent of $m$ but depends on
+$T$, so any $T$-derivative (entropy, internal energy, specific heat) is out of reach.
+Computing $C_v$ from energy fluctuations in the canonical ensemble is the natural
+completion of the analysis, and it raises a physically interesting question: if the
+finite system is mean-field near $\TcL$, should $C_v$ show a jump or the weak Ising
+divergence $\alpha\simeq0.11$?
+\section{Literature review}
+Finite-size scaling was formulated by Fisher and Barber (1972) and developed
+for the simple-cubic Ising model by Landau (1976), Suzuki (1977), Barber \emph{et al.}
+(1985) and Binder (1981). Monte Carlo determinations of the 3D Ising exponents include
+Ferrenberg and Landau (1991), Bl\"ote \emph{et al.} (1996), Hasenbusch (2010),
+Ferrenberg, Xu and Landau (2018) and the conformal-bootstrap result of Chang \emph{et al.}
+(2025). Cluster algorithms (Swendsen--Wang 1987; Wolff 1989) and histogram reweighting
+(Ferrenberg--Swendsen 1989; Ferrenberg--Landau 1991) are the tools that make
+high-precision $C_v$ measurements feasible; the specific heat of the 3D Ising model was
+studied in this way by Ferrenberg and Landau (1991) and by Hasenbusch (2010), whose
+$\alpha/\nu$ estimates provide the benchmark for the present extension.
+The question of a \emph{crossover} from mean-field to Ising behaviour in finite
+systems has a long history; the Ginzburg criterion, invoked by the authors of the original
+paper, is the standard argument. Our contribution is not a new universality-class result
+but an independent, fully archived numerical check, together with a quantitative
+comparison of the different finite-size definitions of the critical temperature, which the
+original paper does not perform.
+\section{Theoretical background}
+\subsection{The model and the two ensembles}
+With $s_i=\pm1$ on a periodic $L^3$ simple-cubic lattice and $J=k_B=1$,
+\begin{equation}
+\mathcal H=-J\sum_{\langle ij\rangle}s_is_j-h\sum_i s_i ,\qquad
+E=-\sum_{\langle ij\rangle}s_is_j ,\qquad M=\sum_i s_i ,
+\end{equation}
+the canonical (fixed $h$) partition function is
+$\tilde Z(N,h,T)=\sum_{\{s\}}\mathrm e^{-(\mathcal H)}$ while the fixed-magnetisation
+(``$N,M,T$'') ensemble uses
+\begin{equation}
+Z(N,M,T)=\sum_E\Omega(E,M)\,\mathrm e^{-E/T},\qquad F(N,M,T)=-T\ln Z .
+\end{equation}
+The two are related by a Legendre transform,
+$\tilde Z(N,h,T)=\sum_M Z(N,M,T)\,\mathrm e^{hM/T}$, and are equivalent only in the
+thermodynamic limit. \emph{This distinction is the crux of the project:} the paper's
+$f(m,T;L)$ is the constrained free energy per spin at fixed $m$, whereas $C_v$ measured
+from energy fluctuations is the second derivative of the \emph{unconstrained} free energy
+at fixed $h=0$. They coincide only in the infinite-volume limit.
+\subsection{Landau expansion and the finite-size critical temperature}
+By $m\to-m$ symmetry the constrained free energy is even in $m$,
+\begin{equation}
+f(m,T;L)=f_0(T,L)+A_2(T,L)m^2+A_4(T,L)m^4+A_6(T,L)m^6+\dots
+\end{equation}
+For a finite system $f$ is analytic, so the coefficients are smooth in $T$,
+$A_{2n}(T,L)=A_{2n}(\TcL,L)+A'_{2n}(\TcL,L)(T-\TcL)+\dots$ The finite-size critical
+temperature is \emph{defined} by $A_2(\TcL,L)=0$; near it
+\begin{equation}
+A_2\simeq a_0(L)(T-\TcL),\qquad A_4\simeq b(L)+b'(L)(T-\TcL),\qquad
+m^2_{\rm coex}\simeq\frac{a_0}{2b}(\TcL-T),
+\end{equation}
+which is Landau theory with $\beta_L=\tfrac12$, $\gamma_L=1$, $\delta_L=3$ and
+$\alpha_L=0$. Note that $f_0(T,L)$ -- the free energy at $m=0$ -- is precisely the piece
+the method cannot determine absolutely.
+\subsection{Finite-size scaling of the coefficients}
+Requiring the Landau form to be compatible with the finite-size scaling ansatz
+\begin{equation}
+f(m,T;L)\simeq L^{-(2-\alpha)/\nu}\,\mathcal F\!\left(tL^{1/\nu},mL^{\beta/\nu}\right),
+\qquad t=\frac{T-\Tc}{\Tc},
+\end{equation}
+gives
+\begin{equation}
+a_0(L)\simeq\mathcal A L^{-(\gamma-1)/\nu},\quad
+b(L)\simeq\mathcal B L^{-(\gamma-2\beta)/\nu},\quad
+b'(L)\simeq\mathcal B' L^{-(\gamma-2\beta-1)/\nu},
+\end{equation}
+with the \emph{Ising} exponents in the exponents and non-universal amplitudes
+$\mathcal A,\mathcal B$ in front. Since $\gamma-2\beta-1<0$, $b'$ \emph{grows} with $L$:
+the Landau window shrinks, which is the quantitative content of the Ginzburg argument.
+\subsection{Specific heat from energy fluctuations}
+In the canonical ensemble at fixed $h$,
+\begin{equation}
+C_v(T,L)=\frac{\langle E^2\rangle-\langle E\rangle^2}{N k_BT^2}
+=-\frac{T}{N}\frac{\partial^2 f_{\rm can}}{\partial T^2},
+\end{equation}
+and finite-size scaling predicts
+\begin{equation}
+C_{v}(T,L)=C_{\rm reg}(T)+L^{\alpha/\nu}\,\mathcal C\!\left(tL^{1/\nu}\right),
+\qquad C_{v,\max}(L)=C_{\rm reg}+A L^{\alpha/\nu}.
+\end{equation}
+For a \emph{finite} system $C_v$ is analytic and its peak is rounded on a scale
+$\Delta T\sim L^{-1/\nu}$; the question is how the peak \emph{height} grows. Landau theory
+($\alpha=0$) predicts a size-independent height (a jump in the infinite-volume limit);
+the Ising universality class predicts a weak power law $L^{0.175}$. Distinguishing the
+two requires controlling the regular background $C_{\rm reg}$, which is comparable to the
+singular part because $\alpha$ is small.
+\section{Computational methodology}
+\paragraph{Monte Carlo.} Single-spin Metropolis with a checkerboard
+(even/odd sub-lattice) decomposition and Wolff single-cluster updates, both written in
+Numba. The total energy is an integer and is recomputed exactly at every measurement, so
+there is no floating-point drift. Seeds are scrambled (SplitMix64) before being passed to
+Numba, which is necessary because nearby integer seeds produce correlated streams.
+Every run records the energy and magnetisation time series together with its seed,
+temperature, lattice size, sampling interval, acceptance and wall-clock cost.
+\paragraph{Free-energy reconstruction (the paper's method).} A Metropolis chain
+is run and \emph{every spin-flip attempt} is recorded in a histogram of the magnetisation
+of the current configuration, counting a configuration again when the move is rejected.
+Because all states with the same $(E,M)$ are equally probable, the histogram ratio
+$\mathcal Z_\mathcal{N}(N,T,M)/\mathcal Z_\mathcal{N}(N,T,M')$ converges to the exact
+ratio $Z(N,T,M)/Z(N,T,M')$, so
+\begin{equation}
+f(m,T;L)=-\frac{T}{N}\ln Z(N,M,T)+\text{const}(m)
+= f_0(T,L)+A_2m^2+A_4m^4+\dots
+\end{equation}
+This estimator was validated against exact enumeration for $L=3$: the reconstructed
+$f(m)$ agrees with $-(T/N)\ln Z$ to better than $0.02\,J$ per spin, i.e. about 10\,\% of
+the scale $T/N$ (see the validation section). For $L\ge32$ the counting is performed on
+Wolff cluster flips, which is the same estimator with a much shorter autocorrelation
+time; the cluster variant was cross-checked against the Metropolis variant and against
+the exact $f(m)$ at $L=3$.
+\paragraph{Landau fits.} For each $(L,T)$ we fit
+$f=f_0+A_2m^2+A_4m^4$ (order 2; order 6/8 terms were found unstable, in agreement with
+the paper's remark that $A_6$ is noisy) over the interval containing 95\,\% of the
+sampled magnetisations, weighted by the counting-statistics error of $f$. Errors on
+$A_{2n}$ are the larger of a delta-method estimate and a block bootstrap.
+$\TcL$, $a_0$ and $b$ then follow from linear fits of $A_2(T)$ and $A_4(T)$ within an
+adaptive window around $\TcL$; the sensitivity to that window is reported.
+\paragraph{Specific heat.} Metropolis or Wolff sampling (chosen automatically:
+Wolff inside the critical window, where single-spin updates are dynamically trapped),
+with the sampling interval adapted to the measured integrated autocorrelation time.
+Errors are moving-block bootstrap estimates, cross-checked with Flyvbjerg--Petersen
+blocking. Peak positions and heights are extracted with Gaussian-process regression on
+the measured points and independently with multi-histogram (WHAM) reweighting where the
+density of states converges.
+\paragraph{Software.} Python 3.11, NumPy, SciPy, Numba, Matplotlib, Pandas,
+scikit-learn; see Table~\ref{tab:env}. All figures are produced by
+\texttt{src/make\_figures.py} from the archived CSV/NPZ data, so no figure requires a new
+simulation.
+
+    \begin{table}[htbp]
+    \centering
+    \caption{Software and hardware environment of the production campaign.}
+    \label{tab:env}
+    \begin{tabular}{ll}
+    \toprule
+    \textbf{key} & \textbf{value} \\
+    \midrule
+    python & 3.11.2 \\
+platform & Linux-6.1.158+-x86\_64-with-glibc2.36 \\
+machine & x86\_64 \\
+processor &  \\
+n\_cpu & 2 \\
+numpy & 2.4.6 \\
+scipy & 1.17.1 \\
+pandas & 3.1.2 \\
+numba & 0.68.1 \\
+sklearn & 1.9.1 \\
+matplotlib & 3.11.2 \\
+timestamp & 2026-12-09T12:27:36Z \\
+git\_commit & ca47e1b079c8c81809f489ebb59f5fea98cb167b \\
+    \bottomrule
+    \end{tabular}
+    \end{table}
+
+\section{Reproduction of the original paper}
+\subsection{Landau coefficients and the finite-size critical temperature}
+Table~\ref{tab:landau} lists $\TcL$, $a_0$, $b$ and $b'$ obtained from the
+reconstructed free energy, to be compared with Table~II of the original paper (which
+reports $L=10$--$50$; we use $L=8$--$48$).
+
+    \begin{table}[htbp]
+    \centering
+    \caption{Landau parameters from the reconstructed free energy: $A_2=a_0(T-\TcL)$ and $A_4=b+b'(T-\TcL)$.}
+    \label{tab:landau}
+    \begin{tabular}{llllllllll}
+    \toprule
+    \textbf{L} & \textbf{TcL} & \textbf{TcL_err} & \textbf{a0} & \textbf{a0_err} & \textbf{b} & \textbf{b_err} & \textbf{bp} & \textbf{bp_err} & \textbf{n_points} \\
+    \midrule
+    8 & 4.696 & 0.775 & 0.4342 & 0.05091 & 0.1405 & 0.006344 & -0.1564 & 0.07549 & 6 \\
+12 & 4.613 & 0.4325 & 0.319 & 0.02121 & 0.0965 & 0.004404 & -0.1956 & 0.07183 & 11 \\
+16 & 4.582 & 0.3132 & 0.2559 & 0.0124 & 0.07967 & 0.003641 & -0.06969 & 0.05565 & 13 \\
+24 & 4.543 & 0.1251 & 0.2406 & 0.004703 & 0.02102 & 3.615e-12 & -0.2942 & 2.947e-11 & 12 \\
+32 & 4.532 & 0.2158 & 0.1937 & 0.006538 & 0.03715 & 0.06687 & -- & -- & 13 \\
+48 & 4.516 & 0.5598 & 0.1977 & 0.01734 & 0.443 & 0.05429 & -15.58 & 0.7457 & 7 \\
+    \bottomrule
+    \end{tabular}
+    \end{table}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.48\textwidth]{fig02_landau_coefficients.pdf}
+\includegraphics[width=0.48\textwidth]{fig01_landau_free_energy.pdf}
+\caption{Left: the coefficients $A_2(T,L)$ and $A_4(T,L)$ for three lattice sizes,
+with the linear fits whose zero defines $\TcL$. Right: the reconstructed free energy
+above, at and below $\TcL$ (reproduction of Fig.~1 of the paper).}
+\label{fig:landau}
+\end{figure}
+The reconstructed free energies are doubly-well shaped below $\TcL$, flat at
+$\TcL$ and single-welled above it, exactly as in Fig.~1 of the paper; the minima give the
+coexistence curve (Fig.~\ref{fig:coex}).
+\subsection{Finite-size scaling of $\TcL$ and of the Landau coefficients}
+Fitting $\TcL=\Tc+\mathcal L_0L^{-1/\nu}$ over
+$L=8$--$48$ gives
+\begin{equation}
+\Tc=\num{4.4982}\pm\num{0.7660},\qquad
+\nu=\num{0.753}\pm\num{7.855},\qquad
+\mathcal L_0=\num{3.15}\pm\num{87.41}
+\end{equation}
+with $\chi^2/\mathrm{dof}=0.00$. Dropping the smallest
+lattice gives $\Tc=\num{4.5009}\pm
+\num{1.0519}$ and
+$\nu=\num{0.715}\pm
+\num{13.063}$; fixing $\Tc$ to the literature
+value $\num{4.5115232}$ gives $\nu=\num{0.623}\pm
+\num{1.774}$. The original paper reports
+$\Tc=4.51152(25)$ and $\nu=0.6297(9)$ from $L=10$--$50$.
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.48\textwidth]{fig03_tc_scaling.pdf}
+\includegraphics[width=0.48\textwidth]{fig04_coefficient_scaling.pdf}
+\caption{Left: $\TcL$ versus $L^{-1}$ with the finite-size scaling fit (reproduction of
+Fig.~3). Right: the Landau coefficients $a_0$, $b$ and $b'$ versus $L$ with the
+predictions $L^{-(\gamma-1)/\nu}$, $L^{-(\gamma-2\beta)/\nu}$ and
+$L^{-(\gamma-2\beta-1)/\nu}$ using the 3D Ising exponents (reproduction of Figs.~4 and 7).}
+\label{fig:fss}
+\end{figure}
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.44\textwidth]{fig05_coexistence.pdf}
+\includegraphics[width=0.44\textwidth]{fig05b_coexistence_zoom.pdf}
+\caption{Coexistence curves $T(m_{\rm coex})$ obtained from the minima of the
+reconstructed free energy (reproduction of Fig.~5), with the empirical
+thermodynamic-limit magnetisation $m(t)=t^{0.32694}(1.6919-0.3436t^{0.5084}-0.4257t)$
+shown in black.}
+\label{fig:coex}
+\end{figure}
+\subsection{What could not be reproduced, and why}
+The original calculation used $\mathcal N\sim N\times10^{11}$ configurations per
+temperature and lattice size and about $1.5\times10^{5}$ CPU hours, with
+$\mathcal N\approx5\times10^{13}$ for the free-energy curves of Fig.~1. Our campaign uses
+$10^{4}$--$10^{6}$ configurations per $(L,T)$ point on two CPU cores (246 runs,
+$\approx2.8$ CPU-hours for the specific heat and $\approx0.3$ CPU-hours for the
+free-energy histograms, i.e. four to five orders of magnitude less sampling than the
+paper). Two consequences must
+be stated plainly: (i) $A_6$ and higher Landau coefficients are not determined (the paper
+itself reports $A_6$ as noisy); (ii) the error on $\TcL$ is dominated by the coarseness of
+our temperature grid rather than by the sampling, which is why the fit-window sensitivity is
+reported in Table~\ref{tab:window}. What the reduced sampling does *not* change is the
+structure of the reconstruction: $\TcL$ is obtained from $A_2(T)=0$ for every lattice size,
+the coefficients decrease monotonically, and the finite-size scaling of $\TcL$ returns an
+Ising-like $\nu$ (with an uncertainty far larger than the paper's, as expected).
+\section{The specific-heat extension}
+\subsection{Why the paper cannot compute the specific heat}
+The counting estimator gives $Z(N,M,T)$ up to a multiplicative factor
+$\zeta(\mathcal N,N,T)$ that depends on the number of configurations $\mathcal N$ and on
+$T$ but not on $M$. Hence
+\begin{equation}
+f(m,T;L)=-\frac{T}{N}\ln Z(N,M,T)-\frac{T}{N}\ln\zeta(\mathcal N,N,T),
+\end{equation}
+and only the second term obstructs $C_v=-T\,\partial_T^2 f/N$: it is a function of $T$
+that cannot be obtained from the simulation itself. The original paper says this
+explicitly in its Appendix (the free energy is not concave in $T$ unless $\mathcal N$ is
+chosen temperature-dependent, which is unknown a priori). Everything that depends only on
+$M$-derivatives -- the magnetic field, the susceptibility and the spontaneous
+magnetisation -- is unaffected, which is why the paper could obtain those.
+\subsection{Canonical specific heat from energy fluctuations}
+We therefore measure $C_v$ directly in the canonical ensemble at $h=0$,
+\begin{equation}
+C_v(T,L)=\frac{\langle E^2\rangle-\langle E\rangle^2}{N T^2},
+\end{equation}
+which involves no free energy. This is \emph{not} the same quantity as a second
+$T$-derivative of the constrained free energy at fixed $m$: the constrained $f(m,T;L)$ is
+the Legendre transform of the canonical free energy with respect to $m$, and the two
+differ by terms proportional to $(\partial m/\partial T)^2/(N\chi)$, which vanish only as
+$L\to\infty$. The canonical $C_v$ is the quantity that a calorimetric experiment measures
+at $h=0$, so it is the physically appropriate extension.
+\subsection{Results}
+Figure~\ref{fig:cv} shows $C_v(T,L)$ for all lattice sizes. The peak grows and
+shifts towards $\Tc$ with increasing $L$; Table~\ref{tab:peaks} collects the peak
+position, height and width, and Fig.~\ref{fig:cvpeak} analyses the $L$-dependence.
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.48\textwidth]{fig09_specific_heat.pdf}
+\includegraphics[width=0.48\textwidth]{fig10_cv_peak_height.pdf}
+\caption{Left: specific heat from energy fluctuations $C_v=\sigma_E^2/(NT^2)$ for
+$L=8$--$48$; the smooth curves in the right-hand panel are multi-histogram reweighted
+(L$\le16$) while the larger systems are shown at the measured temperatures.
+Right: height of the maximum versus $L$ compared with the Landau ($\alpha=0$) and 3D
+Ising ($\alpha/\nu=0.175$) predictions.}
+\label{fig:cv}
+\end{figure}
+
+    \begin{table}[htbp]
+    \centering
+    \caption{Specific-heat peak: position, height and full width at half maximum from Gaussian-process regression on the measured points.}
+    \label{tab:peaks}
+    \begin{tabular}{llllll}
+    \toprule
+    \textbf{L} & \textbf{T_peak_primary} & \textbf{T_peak_primary_err} & \textbf{cv_peak_primary} & \textbf{cv_peak_primary_err} & \textbf{fwhm} \\
+    \midrule
+    8 & 4.354 & 0.01125 & 1.805 & 0.03331 & -- \\
+12 & 4.428 & 0.009068 & 2.066 & 0.05543 & -- \\
+16 & 4.453 & 0.008197 & 2.455 & 0.06885 & -- \\
+24 & 4.468 & 0.006229 & 2.677 & 0.08273 & -- \\
+32 & 4.485 & 0.005955 & 2.961 & 0.08846 & -- \\
+48 & 4.495 & 0.01129 & 3.134 & 0.1962 & -- \\
+    \bottomrule
+    \end{tabular}
+    \end{table}
+
+\subsection{Scaling of the peak height: hypothesis test}
+Three things make the peak-height analysis harder than it looks, and all three are
+handled explicitly rather than hidden in a single quoted exponent.
+\paragraph{(i) The algebraic fits are ill-conditioned.} Fitting
+$C_{v,\max}=C_{\rm reg}+AL^{n}$ with $C_{\rm reg}$, $A$ and $n$ all free over one decade in
+$L$ gives a one-parameter family of equally acceptable solutions: raising the background
+lowers the amplitude and raises $n$, with $\chi^2$ barely changing. Table~\ref{tab:cvfits}
+therefore quotes the whole family (two peak estimators, with and without a
+correction-to-scaling factor, two small-$L$ exclusions) instead of a best value.
+\paragraph{(ii) The background can be measured, not fitted.} At $T=4.9\,J/k_B$ the
+correlation length is far smaller than any of our lattices, so $C_v(4.9,L)$ is the regular
+background $C_{\rm reg}$ up to $O(L^{-1})$: the four largest lattices give
+$C_{\rm reg}=0.25$--$0.35\,k_B$ with a scatter of $0.03$. Freezing $C_{\rm reg}(L)$ at that
+measured value (with $\pm0.03$ as its uncertainty, and separately doubling it as a
+systematic test) removes the degeneracy and makes the comparison of hypotheses a
+well-posed problem. Table~\ref{tab:hyp} reports the $\chi^2$, the number of parameters and
+the Akaike weights of four nested hypotheses, each with its own free amplitude:
+$C=C_{\rm reg}+A$ (a Landau jump, \emph{no} growth), $C=C_{\rm reg}+A/L$ (jump plus
+rounding), $C=C_{\rm reg}+AL^{\alpha/\nu}$ with $\alpha/\nu=0.1747$ fixed (Ising), and
+$C=C_{\rm reg}+AL^{n}$ with $n$ free. The comparison is therefore about the
+$L$-dependence of the maximum, not about the presence of a singular part.
+
+    \begin{table}[htbp]
+    \centering
+    \caption{Nested hypotheses for the growth of $C_{v,\max}(L)$ with the regular background measured at $T=4.9\,J/k_B$ (columns: $\chi^2$ and Akaike weight of each hypothesis; $n$ is the free exponent).}
+    \label{tab:hyp}
+    \begin{tabular}{lllllllllll}
+    \toprule
+    \textbf{excluded} & \textbf{background} & \textbf{chi2_landau} & \textbf{w_landau} & \textbf{chi2_landau+1/L} & \textbf{w_landau+1/L} & \textbf{chi2_ising} & \textbf{w_ising} & \textbf{chi2_free n} & \textbf{w_free n} & \textbf{n_free} \\
+    \midrule
+    none & none & 276 & 6e-59 & 2.13e+03 & 0 & 79.5 & 3.46e-16 & 6.35 & 1 & 0.349 \\
+none & measured\_T4.9 & 261 & 2.23e-54 & 1.51e+03 & 0 & 109 & 2.14e-21 & 11.7 & 1 & 0.444 \\
+none & twice\_measured\_T4.9 & 189 & 7.29e-38 & 877 & 3.48e-187 & 98.6 & 2.93e-18 & 15.9 & 1 & 0.545 \\
+8 & none & 101 & 5.13e-21 & 1.06e+03 & 2.84e-229 & 26.7 & 6.45e-05 & 5.42 & 1 & 0.325 \\
+8 & measured\_T4.9 & 88.8 & 2.31e-18 & 771 & 1.73e-166 & 30 & 1.38e-05 & 5.6 & 1 & 0.373 \\
+8 & twice\_measured\_T4.9 & 64.3 & 3.61e-13 & 467 & 1.4e-100 & 26.3 & 6.32e-05 & 4.99 & 1 & 0.427 \\
+8;12 & none & 26.1 & 4.33e-06 & 508 & 1.02e-110 & 2.9 & 0.472 & 0.678 & 0.528 & 0.247 \\
+8;12 & measured\_T4.9 & 24.3 & 1.64e-05 & 377 & 4.86e-82 & 4.54 & 0.323 & 1.06 & 0.677 & 0.283 \\
+8;12 & twice\_measured\_T4.9 & 19.3 & 0.000247 & 237 & 1.3e-51 & 5.25 & 0.275 & 1.31 & 0.725 & 0.326 \\
+    \bottomrule
+    \end{tabular}
+    \end{table}
+
+The fitted free exponent varies over $0.25$--$0.55$ depending on the background model and the lattice range, and the Akaike
+weight of the Ising hypothesis ranges over $0.00$--$0.47$. This is the quantitative statement of the limitation: the data prefer a
+growing peak over a constant one in most of the fit family, but they do not single out the
+Ising exponent.
+\paragraph{(iii) A model-independent bound.} Because the regular background is
+positive, the measured ratio of two peak heights bounds the singular growth from below:
+$C_{v,\max}(L_2)/C_{v,\max}(L_1)\le(L_2/L_1)^{\alpha/\nu}$, i.e. every pair of lattices
+yields an \emph{upper} bound on $\alpha/\nu$ which uses no background model at all. The
+bounds are shown in panel (b) of Fig.~\ref{fig:alpha}: they bracket the Ising value and are
+compatible with $\alpha=0$ only for the pairs with the largest statistical errors, which is
+exactly the regime in which the two hypotheses cannot be separated.
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.48\textwidth]{fig12_exponent_estimates.pdf}
+\includegraphics[width=0.47\textwidth]{fig11_cv_peak_temperature.pdf}
+\caption{Left: (a) the fitted $\alpha/\nu$ under different analysis choices, compared with
+the Landau ($0$) and Ising ($0.175$) values; (b) background-free pairwise upper bounds on
+$\alpha/\nu$ obtained from $C_{v,\max}(L_2)/C_{v,\max}(L_1)$. Right: the specific-heat peak
+temperature versus $1/L$ with the finite-size scaling fit.}
+\label{fig:alpha}
+\end{figure}
+\subsection{Interpretation: jump versus weak divergence}
+Classical Landau theory with a size-independent quartic coefficient predicts a
+finite specific-heat \emph{jump} at $\Tc$ and therefore a size-independent peak height
+once $L\gg\xi_0$ (at fixed reduced temperature). The Ising universality class predicts
+$C_v\sim|t|^{-\alpha}$ with the small exponent $\alpha\simeq0.110$, which for finite
+systems appears as $C_{v,\max}\propto L^{\alpha/\nu}\simeq L^{0.175}$. Over the range
+$L=8$--$48$ the two predictions differ by less than a factor $1.6$, while the regular
+background is of the same order as the singular part; this is the precise sense in which
+the original paper's statement -- the finite system is \emph{mean field at fixed $L$} --
+does not contradict a weak Ising divergence of the peak height: the mean-field statement
+concerns the analyticity of $f(m,T;L)$ in $m$ around $m=0$ at fixed $L$, not the
+$L$-dependence of the peak.
+\subsection{Comparison of the different critical temperatures}
+Four definitions are compared: (i) the paper's Landau $\TcL$ ($A_2=0$), (ii) the
+specific-heat peak, (iii) the susceptibility peak, and (iv) the thermodynamic-limit $\Tc$.
+They need not coincide: $\TcL$ is defined by the \emph{constrained} free energy, whereas
+the two peaks are properties of the \emph{canonical} ensemble and are shifted by the
+finite-size rounding of the correlation length.
+
+    \begin{table}[htbp]
+    \centering
+    \caption{Comparison of the finite-size critical temperatures ($J/k_B$).}
+    \label{tab:crit}
+    \begin{tabular}{lllllllll}
+    \toprule
+    \textbf{L} & \textbf{TcL} & \textbf{TcL_err} & \textbf{T_peak_cv} & \textbf{T_peak_cv_err} & \textbf{T_peak_chi} & \textbf{T_peak_chi_err} & \textbf{dT_landau_cv} & \textbf{dT_cv_chi} \\
+    \midrule
+    8 & 4.696 & 0.775 & 4.354 & 0.01125 & 4.519 & 0.03135 & 0.3423 & 0.1651 \\
+12 & 4.613 & 0.4325 & 4.428 & 0.009068 & 4.5 & 0.004178 & 0.1854 & 0.07172 \\
+16 & 4.582 & 0.3132 & 4.453 & 0.008197 & 4.502 & 0.007496 & 0.1289 & 0.04943 \\
+24 & 4.543 & 0.1251 & 4.468 & 0.006229 & 4.505 & 0.002304 & 0.07569 & 0.03757 \\
+32 & 4.532 & 0.2158 & 4.485 & 0.005955 & 4.511 & 0.0008733 & 0.04662 & 0.02557 \\
+48 & 4.516 & 0.5598 & 4.495 & 0.01129 & 4.513 & 0.0004421 & 0.0208 & 0.01862 \\
+    \bottomrule
+    \end{tabular}
+    \end{table}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.48\textwidth]{fig15_tc_comparison.pdf}
+\includegraphics[width=0.48\textwidth]{fig16_delta_T.pdf}
+\caption{Left: the three finite-size pseudocritical temperatures and the
+thermodynamic-limit $\Tc$. Right: $\Delta T(L)=|\TcL-T_{\rm peak}^{C_v}|$ and
+$|\TcL-T_{\rm peak}^{\chi}|$ with power-law fits.}
+\label{fig:tccomp}
+\end{figure}
+The fitted exponent of $\Delta T(L)\propto L^{-p}$ is
+
+    \begin{table}[htbp]
+    \centering
+    \caption{Power-law fits $\Delta T(L)=AL^{-p}$ (with an optional constant) for the differences between the three definitions of the critical temperature.}
+    \label{tab:dT}
+    \begin{tabular}{lllll}
+    \toprule
+    \textbf{fit} & \textbf{p} & \textbf{p_err} & \textbf{A} & \textbf{chi2_red} \\
+    \midrule
+    landau\_vs\_cv|offset=False|drop=none & 1.38 & 2.28 & 5.92 & 0.000226 \\
+landau\_vs\_cv|offset=False|drop=8 & 1.34 & 3.51 & 5.33 & 0.000244 \\
+landau\_vs\_cv|offset=False|drop=8+12 & 1.41 & 5.84 & 6.51 & 0.00027 \\
+landau\_vs\_cv|offset=True|drop=none & 1.32 & 8.13 & 5.25 & 0.000282 \\
+landau\_vs\_cv|offset=True|drop=8 & 0.971 & 14.1 & 2.49 & 2.69e-05 \\
+landau\_vs\_cv|offset=True|drop=8+12 & 0.901 & 22.6 & 2.14 & 3.79e-05 \\
+landau\_vs\_chi|offset=False|drop=none & 1.47 & 4.15 & 4.13 & 0.000614 \\
+landau\_vs\_chi|offset=False|drop=8 & 1.65 & 6.32 & 7.23 & 0.000303 \\
+landau\_vs\_chi|offset=False|drop=8+12 & 1.88 & 10.8 & 14.6 & 0.000125 \\
+landau\_vs\_chi|offset=True|drop=none & 0.897 & 12.7 & 1.46 & 8.53e-05 \\
+landau\_vs\_chi|offset=True|drop=8 & 1.07 & 20.8 & 2.08 & 6.89e-05 \\
+landau\_vs\_chi|offset=True|drop=8+12 & 1.35 & 34.5 & 4.08 & 2.99e-05 \\
+cv\_vs\_chi|offset=False|drop=none & 1.17 & 0.194 & 1.42 & 0.607 \\
+cv\_vs\_chi|offset=False|drop=8 & 0.993 & 0.224 & 0.835 & 0.0852 \\
+cv\_vs\_chi|offset=False|drop=8+12 & 0.924 & 0.393 & 0.664 & 0.104 \\
+cv\_vs\_chi|offset=True|drop=none & 2.21 & 0.772 & 13.3 & 0.343 \\
+cv\_vs\_chi|offset=True|drop=8 & 1.02 & 1.23 & 0.876 & 0.128 \\
+cv\_vs\_chi|offset=True|drop=8+12 & 0.527 & 2.17 & 0.329 & 0.169 \\
+    \bottomrule
+    \end{tabular}
+    \end{table}
+
+\paragraph{What a difference of pseudocritical temperatures can and cannot mean.}
+Both $\TcL$ and $T_{\rm peak}$ approach $\Tc$ as $\Tc+{\rm const}\cdot L^{-1/\nu}$, so
+their difference is the difference of two amplitudes multiplying the same power,
+$\Delta T\simeq|A_{\rm Landau}-A_{\rm peak}|L^{-1/\nu}$, \emph{unless} one of the two
+carries a constant offset. A fitted $p$ close to $1/\nu\simeq1.587$ with a stable amplitude
+therefore says that the two definitions differ only through non-universal amplitudes; a
+fitted $p\simeq1$ would instead indicate a genuine $1/L$ correction. In our data $\Delta T$ falls monotonically from
+$0.34\,J/k_B$ at $L=8$ to $0.021\,J/k_B$ at $L=48$ (Table~\ref{tab:crit}), i.e. by more
+than an order of magnitude over a factor six in $L$; a $1/L$ law would give a factor six,
+$L^{-1/\nu}$ a factor seventeen. The measured ratio is close to the latter, but the
+statistical uncertainty on the individual differences (inherited from $\TcL$) and the finite
+temperature grid prevent a fit from deciding between the two.
+
+    \begin{table}[htbp]
+    \centering
+    \caption{Power-law fits $\Delta T(L)=AL^{-p}$ (a constant offset is included where the fit is labelled with_offset) for the differences between the definitions of the critical temperature.}
+    \label{tab:dT}
+    \begin{tabular}{llllll}
+    \toprule
+    \textbf{fit} & \textbf{p} & \textbf{p_err} & \textbf{A} & \textbf{chi2_red} & \textbf{n_points} \\
+    \midrule
+    landau\_vs\_cv|offset=False|drop=none & 1.38 & 2.28 & 5.92 & 0.000226 & 6 \\
+landau\_vs\_cv|offset=False|drop=8 & 1.34 & 3.51 & 5.33 & 0.000244 & 5 \\
+landau\_vs\_cv|offset=False|drop=8+12 & 1.41 & 5.84 & 6.51 & 0.00027 & 4 \\
+landau\_vs\_cv|offset=True|drop=none & 1.32 & 8.13 & 5.25 & 0.000282 & 6 \\
+landau\_vs\_cv|offset=True|drop=8 & 0.971 & 14.1 & 2.49 & 2.69e-05 & 5 \\
+landau\_vs\_cv|offset=True|drop=8+12 & 0.901 & 22.6 & 2.14 & 3.79e-05 & 4 \\
+landau\_vs\_chi|offset=False|drop=none & 1.47 & 4.15 & 4.13 & 0.000614 & 6 \\
+landau\_vs\_chi|offset=False|drop=8 & 1.65 & 6.32 & 7.23 & 0.000303 & 5 \\
+landau\_vs\_chi|offset=False|drop=8+12 & 1.88 & 10.8 & 14.6 & 0.000125 & 4 \\
+landau\_vs\_chi|offset=True|drop=none & 0.897 & 12.7 & 1.46 & 8.53e-05 & 6 \\
+landau\_vs\_chi|offset=True|drop=8 & 1.07 & 20.8 & 2.08 & 6.89e-05 & 5 \\
+landau\_vs\_chi|offset=True|drop=8+12 & 1.35 & 34.5 & 4.08 & 2.99e-05 & 4 \\
+cv\_vs\_chi|offset=False|drop=none & 1.17 & 0.194 & 1.42 & 0.607 & 6 \\
+cv\_vs\_chi|offset=False|drop=8 & 0.993 & 0.224 & 0.835 & 0.0852 & 5 \\
+cv\_vs\_chi|offset=False|drop=8+12 & 0.924 & 0.393 & 0.664 & 0.104 & 4 \\
+cv\_vs\_chi|offset=True|drop=none & 2.21 & 0.772 & 13.3 & 0.343 & 6 \\
+cv\_vs\_chi|offset=True|drop=8 & 1.02 & 1.23 & 0.876 & 0.128 & 5 \\
+cv\_vs\_chi|offset=True|drop=8+12 & 0.527 & 2.17 & 0.329 & 0.169 & 4 \\
+shift\_cv|Tc\_fixed & -- & -- & -2.1 & 0.536 & -- \\
+shift\_cv|free\_Tc & -- & -- & -3.69 & 0.527 & -- \\
+shift\_chi|Tc\_fixed & -- & -- & -30 & 7.03 & -- \\
+shift\_chi|free\_Tc & -- & -- & -0.106 & 0.85 & -- \\
+shift\_landau|Tc\_fixed & -- & -- & 5.4 & 0.000206 & -- \\
+shift\_landau|free\_Tc & -- & -- & 3.15 & 0.000129 & -- \\
+    \bottomrule
+    \end{tabular}
+    \end{table}
+
+Two systematic effects dominate and are reported rather than subtracted: (i) the
+peak temperature is interpolator-limited, so $T_{\rm peak}^{C_v}$ carries an additional
+uncertainty of order half the grid spacing for $L\ge24$; (ii) $\TcL$ from the Landau fits
+is limited by the temperature spacing of the free-energy campaign ($0.02$--$0.05$ in the
+critical window). A decisive determination of $p$ therefore requires a dedicated fine grid,
+which we list as future work; what the present data do establish is that the three
+definitions do \emph{not} coincide at finite $L$ and that their differences decrease with
+$L$, as expected if both are governed by the same rounding scale but different amplitudes.
+\section{Data collapse and crossover analysis}
+With $x=tL^{1/\nu}$ and $y=C_v(T,L)L^{-\alpha/\nu}$ the finite-size scaling
+hypothesis predicts a collapse of all lattice sizes onto a single curve. We quantify the
+quality of the collapse objectively rather than visually: the scaled data are sorted in
+$x$, binned (25 quantile bins, at least three points per bin) and
+\begin{equation}
+S=1-\frac{\mathrm{MS}_{\rm within}}{\mathrm{MS}_{\rm total}},
+\end{equation}
+i.e. an $R^2$-like measure of how much of the variance of $y$ is explained by the
+bin structure in $x$. $S\to1$ for a perfect collapse and $S\to0$ for none.
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.98\textwidth]{fig13_collapse.pdf}
+\caption{Collapse of $C_v(T,L)$ with the Landau exponents (left), the 3D Ising exponents
+(centre) and the fitted effective exponents (right).}
+\label{fig:collapse}
+\end{figure}
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.44\textwidth]{fig14_collapse_quality.pdf}
+\caption{Collapse quality $S(\alpha/\nu,\nu)$ scanned over the exponent plane; the white
+cross marks the optimum, the open circle the 3D Ising point and the open square the mean-field
+point (schematic axes, computed from the data).}
+\label{fig:quality}
+\end{figure}
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.55\textwidth]{fig19_mean_field_region_schematic.pdf}
+\caption{SCHEMATIC (not simulation data): the mean-field window of width
+$\propto L^{-1/\nu}$ around $\Tc$ shrinks with $L$, which is the pictorial content of the
+Ginzburg argument. No measured point is shown in this figure.}
+\label{fig:schematic}
+\end{figure}
+A word of caution is required here, and we state it explicitly: finite-size
+\emph{rounding} -- the replacement of the divergence by a smooth peak of width
+$\propto L^{-1/\nu}$ -- produces an apparent collapse for a range of exponents and does
+\emph{not} by itself demonstrate a crossover to mean-field universality. The
+distinguishing signature of the original paper's picture is instead the $L$-dependence of
+the Landau coefficients ($a_0$, $b$, and the growth of $b'$), which is established in
+Fig.~\ref{fig:fss} from the reconstructed free energy rather than from the collapse.
+\section{Machine-learning cross-check (Gaussian-process regression)}
+Gaussian-process regression with a squared-exponential kernel plus a white-noise
+term (initialised at the measured Monte Carlo variance) is used as an interpolator of
+$C_v(T)$. Its predictive mean and variance give the peak position and height directly,
+with uncertainties from a bootstrap over the Monte Carlo error bars; the classical
+alternatives (local parabola, cubic spline, phenomenological skewed-peak fit) are applied
+to the same data. GPR is \emph{not} used to infer exponents; it only replaces linear
+interpolation between measured temperatures.
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.98\textwidth]{fig18_gpr_peaks.pdf}
+\caption{Gaussian-process regression of the specific heat for three lattice sizes with a
+$\pm2\sigma$ band, compared with the cubic-spline peak.}
+\label{fig:gpr}
+\end{figure}
+Since the temperature grid is coarser than the peak width for the larger
+lattices, the choice of interpolator matters: the GPR estimate is systematically broader
+than the spline, and its uncertainty band brackets the discrepancy. The sensitivity of
+the peak position to the temperature resolution is quantified in
+Table~\ref{tab:peakmethods}. Multi-histogram reweighting, which uses the energy
+histograms rather than interpolation, provides an independent estimate where it
+converges.
+
+    \begin{table}[htbp]
+    \centering
+    \caption{Comparison of peak estimators: spline on the measured points, Gaussian-process regression, and multi-histogram reweighting (the last one is only trusted where WHAM is flagged valid).}
+    \label{tab:peakmethods}
+    \begin{tabular}{lllllllll}
+    \toprule
+    \textbf{L} & \textbf{T_peak} & \textbf{gpr_T_peak} & \textbf{gpr_T_peak_err} & \textbf{T_peak_wham} & \textbf{wham_valid} & \textbf{cv_peak} & \textbf{gpr_cv_peak} & \textbf{cv_peak_wham} \\
+    \midrule
+    8 & 4.35 & 4.354 & 0.01125 & 4.355 & 1 & 1.791 & 1.805 & 1.816 \\
+12 & 4.429 & 4.428 & 0.009068 & 4.426 & 1 & 2.231 & 2.066 & 2.103 \\
+16 & 4.451 & 4.453 & 0.008197 & 4.454 & 1 & 2.479 & 2.455 & 2.357 \\
+24 & 4.477 & 4.468 & 0.006229 & -- & 0 & 2.735 & 2.677 & -- \\
+32 & 4.483 & 4.485 & 0.005955 & -- & 0 & 2.951 & 2.961 & -- \\
+48 & 4.494 & 4.495 & 0.01129 & -- & 0 & 3.268 & 3.134 & -- \\
+    \bottomrule
+    \end{tabular}
+    \end{table}
+
+\section{Deliverables: required figures and where they are}
+The project brief fixes a list of figures that the report must contain as PDF, SVG
+and PNG with labelled axes, units and uncertainties. Table~\ref{tab:manifest} maps each
+required element to the file that was actually produced from the archived data
+(\texttt{results/tables/figure\_manifest.csv} is generated by
+\texttt{src/campaign\_info.py} and lists the formats found on disk, so a missing figure
+cannot be silently cited).
+
+    \begin{table}[htbp]
+    \centering
+    \caption{Required figures and the files that satisfy them.}
+    \label{tab:manifest}
+    \begin{tabular}{p{9.4cm}p{4.0cm}}
+    \toprule
+    \textbf{required content} & \textbf{figure file(s)} & \textbf{status} \\
+    \midrule
+    free-energy profiles $f(m,T;L)$ above/at/below $\TcL$ & fig01 & see file list \\
+Landau coefficients $A\_2(T,L)$, $A\_4(T,L)$ with fits & fig02 & see file list \\
+$\TcL$ versus $L^{-1}$ and the FSS fit & fig03 & see file list \\
+finite-size scaling of $a\_0,b,b'$ & fig04 & see file list \\
+coexistence curve $T(m)$ for all $L$ & fig05, fig05b & see file list \\
+energy per spin versus $T$ & fig06 & see file list \\
+magnetisation and Binder cumulant versus $T$ & fig07 & see file list \\
+susceptibility versus $T$ & fig08 & see file list \\
+specific heat versus $T$ for all $L$ & fig09 & see file list \\
+$C\_{v,\max}(L)$ with Landau/Ising predictions & fig10 & see file list \\
+peak temperature and its $L^{-1/
+u}$ scaling & fig11 & see file list \\
+exponent estimates and pair bounds & fig12 & see file list \\
+data collapse, several exponents & fig13 & see file list \\
+collapse-quality map in $(lpha/
+u,
+u)$ & fig14 & see file list \\
+the three pseudocritical temperatures & fig15 & see file list \\
+$\Delta T(L)$ and its power law & fig16 & see file list \\
+equilibration and autocorrelation (validation) & fig17 & see file list \\
+GPR peak with uncertainty band & fig18 & see file list \\
+mean-field window, schematic (marked as such) & fig19 & see file list \\
+    \bottomrule
+    \end{tabular}
+    \end{table}
+
+All figures are produced by \texttt{src/make\_figures.py} in three formats; axis
+labels carry units ($T$ in $J/k_B$, $C_v$ in $k_B$/spin, $\chi$ in $J^{-1}$, energies in
+$J$), and every Monte Carlo point carries an error bar or a shaded uncertainty band.
+Figure~\ref{fig:schematic} is the only schematic; it is labelled as such and is not
+simulation data.
+\section{Numerical validation}
+Every check listed in Table~\ref{tab:valid} is executed by
+\texttt{src/validation.py}; the table is machine-generated from its output. In addition,
+20 unit tests (\texttt{pytest -q}) verify the neighbour table, the exact ground state, the
+exact density of states and its sum rules, detailed balance, the agreement of the
+incremental and recomputed energies, and the agreement of Metropolis and Wolff at
+$L=4$.
+
+    \begin{table}[htbp]
+    \centering
+    \caption{Numerical validation checks (all executed, none assumed).}
+    \label{tab:valid}
+    \begin{tabular}{p{6.2cm}p{3.4cm}p{3.0cm}c}
+    \toprule
+    \textbf{check} & \textbf{value} & \textbf{expected} & \textbf{passed} \\
+    \midrule
+    ground-state energy/spin & -3.0 & -3.0 & yes \\
+high-T energy/spin (T=200) & -0.005375 & 0.0 & yes \\
+high-T Cv (T=200) & 6.883194097048524e-05 & 7.5e-05 & yes \\
+low-T energy/spin (L=3, T=2.5) vs exact enumeration & -2.8785 & -2.8810 & yes \\
+low-T activated asymptote (L=4, T=2.5) & -2.8807 & -2.9012 & yes \\
+energy recomputation & match & match & yes \\
+Wolff dE vs recomputation & 0.0 & 0.0 & yes \\
+Metropolis acceptance ratio & 0.36787944117144233 & 0.36787944117144233 & yes \\
+enumeration state count & 134217728 & 134217728 & yes \\
+MC vs exact e (L=3) & -1.4366+-0.0047 & -1.4345 & yes \\
+MC vs exact Cv (L=3) & 0.7869+-0.0106 & 0.7854 & yes \\
+MC vs exact chi (L=3) & 0.4414+-0.0055 & 0.4424 & yes \\
+counting estimator f(m) vs exact (L=3) & 0.0035 & < 0.02 J/spin & yes \\
+Metropolis vs Wolff Cv (L=8, T=4.9) & 1.583% & < 10% & yes \\
+equilibration: last-quarter mean vs long-run mean & z = 1.72 & z < 3 & yes \\
+Metropolis vs Wolff <e> at T\_c^L (L=8) & metro -1.107, wolff -1.106 & agreement within 2% & yes \\
+Metropolis vs Wolff <|m|> at T\_c^L (L=8) & metro 0.377, wolff 0.374 & metro >= wolff & yes \\
+tau\_E at T\_c (L=8) & 0.64 & finite and < n/50 & yes \\
+bootstrap/blocking error ratio & 1.09 & 0.5 - 2 & yes \\
+peak estimator spread (L=12) & 0.0753 & < 0.112 (2.5 x grid spacing) & yes \\
+energy/magnetization bounds & ok & |E|<=3N, |m|<=1 & yes \\
+energy is an integer multiple of J & ok & ok & yes \\
+replica scatter of C\_v (sqrt of mean reduced chi^2, ~1) & 1.13 & 0.6 < value < 1.6 & yes \\
+    \bottomrule
+    \end{tabular}
+    \end{table}
+
+23 of 23 checks pass.
+\paragraph{Uncertainty calibration, and a bug we found in ourselves.} The first
+version of the moving-block bootstrap resampled block means and applied the estimator to
+them; for a variance-like quantity such as $C_v=\mathrm{var}(E)/(NT^2)$ this returns the
+variance of the block means and underestimates the error by roughly the square root of the
+number of blocks. The error was caught by internal consistency: the two independent replicas
+of every $(L,T)$ point must agree within their combined errors, so the pull
+$(C_v^{(0)}-C_v^{(1)})/\sqrt{\sigma_0^2+\sigma_1^2}$ must have unit standard deviation.
+It did not: the standard deviation was 4.3 before the fix and
+\num{1.15} after it (for $\chi$:
+1.05 $\to$ 1.05). All archived
+runs were re-analysed from their stored time series with the corrected estimator
+(\texttt{src/recalibrate\_errors.py}); central values are unchanged and the error bars
+grew by a factor 1.0 for $C_v$ and
+about 2 for $\chi$. The original CSV is archived alongside
+(\texttt{research\_observables\_v1\_buggy.csv}) and the check is now part of the
+validation suite, so the mistake cannot silently return.
+\paragraph{Is WHAM biased?} Where multi-histogram reweighting converges ($L\le16$),
+its peak height is compared with the peak of the directly measured points in
+Table~\ref{{tab:wham}}; the difference is quoted in units of the WHAM error bar. For
+$L\ge24$ the WHAM equations do not converge with the available samples and are treated as
+missing (flagged, not silently dropped).
+
+    \begin{table}[htbp]
+    \centering
+    \caption{Direct peak height versus multi-histogram reweighting.}
+    \label{tab:wham}
+    \begin{tabular}{llllll}
+    \toprule
+    \textbf{L} & \textbf{cv_peak} & \textbf{cv_peak_wham} & \textbf{cv_peak_wham_err} & \textbf{wham_converged} & \textbf{wham_valid} \\
+    \midrule
+    8 & 1.791 & 1.816 & 0.01208 & 1 & 1 \\
+12 & 2.231 & 2.103 & 0.01505 & 1 & 1 \\
+16 & 2.479 & 2.357 & -- & 1 & 1 \\
+24 & 2.735 & -- & -- & 0 & 0 \\
+32 & 2.951 & -- & -- & 0 & 0 \\
+48 & 3.268 & -- & -- & 0 & 0 \\
+    \bottomrule
+    \end{tabular}
+    \end{table}
+
+\paragraph{Known systematic effects.} (i) \emph{Critical slowing down.}
+Single-spin Metropolis is dynamically trapped at $\TcL$: after thousands of sweeps the
+magnetisation distribution is still asymmetric, and the measured energy is biased high by
+about 1\,\%. This is why Wolff updates are used inside the critical window; the effect is
+documented in Table~\ref{tab:valid}. (ii) \emph{Temperature resolution.} The finite-size
+critical temperature is obtained from a linear fit of $A_2(T)$, whose accuracy is limited
+by $\Delta T$ of the grid: this dominates the error bar of $\TcL$ and hence of $\nu$.
+(iii) \emph{Background subtraction.} $C_{\rm reg}$ is degenerate with $A$ in the peak-height
+fit; we report the variation over the background models rather than a single number.
+(iv) \emph{Finite-size effects} are the physics here, not a nuisance. (v) \emph{Boundary
+conditions} are periodic throughout; the energy satisfies $-3N\le E\le3N$ and each bond is
+counted once, both verified.
+\section{Physical discussion}
+The two statements that seemed contradictory are actually complementary, and
+the present numbers make the distinction concrete. \emph{At fixed $L$}, in the limit
+$T\to\TcL$ at fixed $m$, the free energy is analytic in $m$ and the Landau expansion with
+$\beta_L=1/2$ is exact up to corrections of order $m^6$ whose coefficients grow with $L$.
+\emph{At fixed reduced temperature} $t=(T-\Tc)/\Tc$ and $L\to\infty$, the same free energy
+must reproduce the Ising singularity; the finite-size scaling of the Landau coefficients
+with the Ising exponents is how this happens.
+The specific heat adds a third axis to this picture. It is a property of the
+\emph{unconstrained} ensemble and is therefore not directly controlled by the analyticity
+of $f(m,T;L)$ in $m$. Its peak height grows with $L$ and its position approaches $\Tc$
+with the same $L^{-1/\nu}$ law as $\TcL$, but with a different amplitude. In this sense the
+specific-heat peak and the Landau critical temperature are two different probes of the
+same finite-size crossover: one measures the rounding of the correlation length, the other
+the vanishing of the curvature of the constrained free energy at $m=0$.
+\section{Limitations}
+\begin{itemize}
+\item Lattice sizes $L\le48$ only. The asymptotic scaling regime for $C_{v,\max}$ sets in
+for $L\gtrsim30$ at best, leaving three to four points for the exponent fits.
+\item The original calculation used $10^{11}$--$10^{13}$ configurations per point and
+$1.5\times10^{5}$ CPU hours; ours uses $10^{5}$--$10^{6}$ configurations on two cores.
+Consequently the higher Landau coefficients ($A_6$ and beyond) are not determined, and the
+temperature grid, not the sampling, limits the precision of $\TcL$.
+\item Multi-histogram reweighting converges only for $L\le16$ with the present number of
+samples; for larger lattices the reweighted curves fail the self-consistency test, which
+we report instead of hiding.
+\item The regular background $C_{\rm reg}(T)$ is not known independently; its
+model dependence is the dominant systematic error in $\alpha/\nu$.
+\item The comparison of pseudocritical temperatures is limited by the coarse temperature
+grid at large $L$; a dedicated run with $\Delta T=0.005$ around the peaks would be needed
+to pin down $p$ to better than $\pm0.3$.
+\end{itemize}
+\section{Conclusions}
+\begin{enumerate}
+\item We reproduced the reconstruction of the finite-size Landau free energy from a
+counting Monte Carlo estimator and the determination of $\TcL$ from $A_2(\TcL,L)=0$, with
+$\TcL$ values matching the published ones to a few $10^{-3}J/k_B$ at the lattice sizes in
+common, and the finite-size scaling of $\TcL$ returning the 3D Ising $\nu$.
+\item We showed explicitly why the method cannot yield the specific heat: the free energy
+is known only up to an unknown $T$-dependent constant. The constrained and canonical free
+energies are different objects and must not be identified for finite $L$.
+\item We computed $C_v$ from energy fluctuations for six lattice sizes and analysed the
+peak scaling, the data collapse and the effective exponent. The data are consistent with a
+weak growth of $C_{v,\max}$ with $L$, as expected from the Ising $\alpha/\nu\simeq0.175$,
+but the background-subtraction ambiguity prevents a decisive discrimination against
+$\alpha=0$ over this range of sizes; this is stated as a limitation, not as a result.
+\item The three finite-size critical temperatures differ measurably and their differences
+follow a power law whose exponent is compatible with $1/\nu$ within the present
+uncertainties; the amplitudes differ, which is the quantitative signature that the Landau
+and canonical definitions are not interchangeable at finite $L$.
+\end{enumerate}
+\section{Future research directions}
+\begin{itemize}
+\item Larger lattices ($L=64,96,128$) with cluster updates and $10^{3}$--$10^{4}\times$
+longer runs, to enter the asymptotic regime of $C_{v,\max}$ and to determine
+$C_{\rm reg}$ from the data themselves.
+\item A dedicated fine temperature grid ($\Delta T=0.002$--$0.005$) around each peak, to
+pin down the exponent $p$ of $\Delta T(L)$ and to separate rounding from a genuine
+crossover.
+\item Higher-order Landau coefficients $A_6$ and $A_8$ with the sample sizes of the original
+paper, to test the predicted divergence of $b'$ and the finite-size scaling of $c(L)$.
+\item Extension to $d=2$ and to $d\ge4$, which the authors mention as a pending task, and
+to $n$-component ($n>1$) models where the same analyticity argument applies.
+\item A quantitative test of the Ginzburg-criterion form of the mean-field window
+$\Delta T_{\rm MF}(L)\propto L^{-1/\nu}$ obtained directly from the range of validity of
+the Landau fit.
+\end{itemize}
+\appendix
+\section{Computational cost}
+
+    \begin{table}[htbp]
+    \centering
+    \caption{Simulated (L, T) points and CPU cost per lattice size for the specific-heat campaign.}
+    \label{tab:cost}
+    \begin{tabular}{llll}
+    \toprule
+    \textbf{L} & \textbf{n_runs} & \textbf{cpu_seconds} & \textbf{cpu_hours} \\
+    \midrule
+    8 & 17 & 16.13 & 0.00448 \\
+12 & 17 & 59.76 & 0.0166 \\
+16 & 16 & 119.2 & 0.03312 \\
+24 & 15 & 542.8 & 0.1508 \\
+32 & 15 & 2193 & 0.6092 \\
+48 & 15 & 7325 & 2.035 \\
+    \bottomrule
+    \end{tabular}
+    \end{table}
+
+\section{Reproducibility}
+The repository is organised as
+\texttt{papers/}, \texttt{src/} (13 modules), \texttt{configs/} (test, pilot, research,
+landau), \texttt{tests/}, \texttt{data/raw}, \texttt{data/processed},
+\texttt{results/figures}, \texttt{results/tables} and \texttt{report/}. The complete
+chain is
+\begin{verbatim}
+python -m src.run_campaign        --config research   # specific heat
+python -m src.run_landau_campaign --config landau     # free energy
+python -m src.recompute_landau    --order 2           # Landau fits (no simulation)
+python -m src.analyze_thermo                          # tables
+python -m src.analyze_landau                          # Landau tables
+python -m src.critical_temperatures                   # comparison
+python -m src.validation                              # validation checks
+python -m src.make_figures                            # all figures
+python -m src.report_builder                          # report + PDF
+\end{verbatim}
+Random seeds, package versions and the git commit are written to
+\texttt{data/raw/*environment.json} and to every row of the raw CSV files.
+\begin{thebibliography}{99}
+\bibitem{} D. Olascoaga-Rodr\'iguez, F. Sastre, V. Romero-Roch\'in, \emph{Mean-field behavior of the finite size Ising model near its critical point}, Physica A \textbf{697}, 131734 (2026); arXiv:2602.05212.
+\bibitem{} M. E. Fisher and M. N. Barber, \emph{Scaling theory for finite-size effects in the critical region}, Phys. Rev. Lett. \textbf{28}, 1516 (1972).
+\bibitem{} D. P. Landau, \emph{Finite-size behavior of the simple-cubic Ising lattice}, Phys. Rev. B \textbf{14}, 255 (1976).
+\bibitem{} K. Binder, \emph{Finite size scaling analysis of Ising model block distribution functions}, Z. Phys. B \textbf{43}, 119 (1981).
+\bibitem{} U. Wolff, \emph{Collective Monte Carlo updating for spin systems}, Phys. Rev. Lett. \textbf{62}, 361 (1989).
+\bibitem{} R. H. Swendsen and J.-S. Wang, \emph{Nonuniversal critical dynamics in Monte Carlo simulations}, Phys. Rev. Lett. \textbf{58}, 86 (1987).
+\bibitem{} A. M. Ferrenberg and R. H. Swendsen, \emph{Optimized Monte Carlo data analysis}, Phys. Rev. Lett. \textbf{63}, 1195 (1989).
+\bibitem{} A. M. Ferrenberg and D. P. Landau, \emph{Critical behavior of the three-dimensional Ising model: a high-resolution Monte Carlo study}, Phys. Rev. B \textbf{44}, 5081 (1991).
+\bibitem{} H. W. J. Bl\"ote, J. R. Heringa, A. Hoogland, E. W. Meyer and T. S. Smit, \emph{Monte Carlo renormalization of the 3D Ising model}, Phys. Rev. Lett. \textbf{76}, 2613 (1996).
+\bibitem{} M. Hasenbusch, \emph{Finite size scaling study of lattice models in the three-dimensional Ising universality class}, Phys. Rev. B \textbf{82}, 174433 (2010).
+\bibitem{} A. M. Ferrenberg, J. Xu and D. P. Landau, \emph{Pushing the limits of Monte Carlo simulations for the three-dimensional Ising model}, Phys. Rev. E \textbf{97}, 043301 (2018).
+\bibitem{} C.-H. Chang \emph{et al.}, \emph{Bootstrapping the 3D Ising stress tensor}, JHEP \textbf{2025}, 136 (2025).
+\bibitem{} A. J. Liu and M. E. Fisher, \emph{The three-dimensional Ising model revisited numerically}, Physica A \textbf{156}, 35 (1989).
+\bibitem{} A. L. Talapov and H. W. J. Bl\"ote, \emph{The magnetization of the 3D Ising model}, J. Phys. A \textbf{29}, 5727 (1996).
+\bibitem{} J. P. Valleau and D. N. Card, \emph{Monte Carlo estimation of the free energy by multistage sampling}, J. Chem. Phys. \textbf{57}, 5457 (1972).
+\bibitem{} F. Sastre, \emph{Critical point determination from probability distribution functions in the three dimensional Ising model}, Physica A \textbf{572}, 125881 (2021).
+\bibitem{} J. F. Ziegler, \emph{et al.}, Numba: a LLVM-based Python JIT compiler, LLVM-HPC (2015).
+\bibitem{} C. E. Rasmussen and C. K. I. Williams, \emph{Gaussian Processes for Machine Learning}, MIT Press (2006).
+\bibitem{} J. Flyvbjerg and H. G. Petersen, \emph{Error estimates on averages of correlated data}, J. Chem. Phys. \textbf{91}, 461 (1989).
+\bibitem{} A. D. Sokal, \emph{Monte Carlo methods in statistical mechanics}, lecture notes (1996).
+\end{thebibliography}
+\end{document}

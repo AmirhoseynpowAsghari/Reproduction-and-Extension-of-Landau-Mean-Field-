@@ -1,0 +1,26 @@
+# ---------------------------------------------------------------------------
+# Pilot configuration: short runs used ONLY to estimate the statistical error
+# per unit CPU time and to fix the research campaign's run lengths.
+# ---------------------------------------------------------------------------
+campaign: pilot
+description: Pilot runs to calibrate error bars and cost per lattice size.
+
+lattices: [8, 16, 32]
+temperatures: [4.350, 4.5115, 4.700]
+extra_temperatures: {}
+replicas: 2
+seeds: [11, 22]
+
+sampling:
+  wolff_window: [4.30, 4.74]
+  target_samples: 150
+  interval_sweeps: 1
+  interval_clusters_min: 1
+  equil_factor: 6.0
+  equil_min_sweeps: 200
+  max_interval_sweeps: 10
+
+per_lattice:
+  8: {target_samples: 200, interval_sweeps: 1, equil_min_sweeps: 200}
+  16: {target_samples: 150, interval_sweeps: 1, equil_min_sweeps: 250}
+  32: {target_samples: 100, interval_sweeps: 2, equil_min_sweeps: 300}
